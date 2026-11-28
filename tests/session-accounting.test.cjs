@@ -183,7 +183,9 @@ test('includes archive-only homes and surfaces unreadable or unattributed usage 
     meta(rootId), response(rootId, 'missing-model'), context(), response(rootId, 'readable'),
   ])))
   const compressed = zstdCompressSync(jsonl([meta(childId), context(), response(childId, 'unreadable')]))
-  await fs.writeFile(path.join(archive, filename(childId) + '.zst'), compressed.subarray(0, -4))
+  // Corrupt the frame magic so supported Node versions all report a decode error.
+  compressed[0] = 0
+  await fs.writeFile(path.join(archive, filename(childId) + '.zst'), compressed)
 
   const data = await fetchLocalCodexModelUsage('all', { codexHome, now })
   assert.equal(data.available, true)
