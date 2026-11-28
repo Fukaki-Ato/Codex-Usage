@@ -273,6 +273,7 @@ async function getSubscriptionUsage(accountId, range, { forceRefresh = false } =
     subscriptionPayloadCache.set(accountId, { accessToken: credentials.secret.accessToken, payload, updatedAt: Date.now() })
   }
   const { fetchLocalCodexModelUsage, localRowsToModels } = require('./local-usage.cjs')
+  const localNow = new Date()
   let localUsage
   let localStatus = 'ready'
   try {
@@ -289,14 +290,14 @@ async function getSubscriptionUsage(accountId, range, { forceRefresh = false } =
       localStatus = 'unconfigured'
       localUsage = { models: [], modelDaily: [], modelHourly: [], warning: duplicate ? '日志目录与其他账户重复，已暂停模型统计，请选择独立目录。' : '请为此账户选择独立使用的 Codex 数据目录；本机日志的账户归属由你确认。' }
     } else {
-      localUsage = await fetchLocalCodexModelUsage(range, { codexHome: selectedHome })
+      localUsage = await fetchLocalCodexModelUsage(range, { codexHome: selectedHome, now: localNow })
       localStatus = !localUsage.available ? 'missing' : localUsage.warning ? 'partial' : 'ready'
     }
   } catch (error) {
     localStatus = 'error'
     localUsage = { available: false, models: [], modelDaily: [], modelHourly: [], error: error instanceof Error ? error.message : '无法读取本机会话日志。' }
   }
-  const models = localRowsToModels(localUsage, range, new Date())
+  const models = localRowsToModels(localUsage, range, localNow)
   const localWarning = localUsage.warning ? ` ${localUsage.warning}` : ''
   const modelNotice = localStatus === 'unconfigured' ? '请先配置此账户的日志目录。'
     : localStatus === 'missing' || localStatus === 'error' ? '本机模型明细暂不可用，请检查日志目录。'
@@ -307,7 +308,7 @@ async function getSubscriptionUsage(accountId, range, { forceRefresh = false } =
     range,
     mode: 'live',
     models,
-    localUsage: { status: localStatus, directory: credentials.account.codexHome, warning: localUsage.error || localUsage.warning || (localStatus === 'missing' ? '所选目录下没有 sessions 文件夹。' : ''), attribution: 'user-selected' },
+    localUsage: { status: localStatus, directory: credentials.account.codexHome, warning: localUsage.error || localUsage.warning || (localStatus === 'missing' ? '所选目录下没有 sessions 或 archived_sessions 文件夹。' : ''), attribution: 'user-selected' },
     subscription: normalizeSubscriptionPayload(payload, credentials.account.remoteAccountId),
     updatedAt: Date.now(),
     notice: models.length

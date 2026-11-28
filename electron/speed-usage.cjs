@@ -18,8 +18,4 @@ function addAcceleratedUsage(target, serviceTier, timestamp, tokens) {
   }
 }
 
-function mergeAcceleratedUsage(target, source) {
-  for (const [rate, tokens] of Object.entries(source ?? {})) addTokensAtRate(target, rate, tokens)
-}
-
-module.exports = { ULTRAFAST_LIST_RATE_START, addAcceleratedUsage, mergeAcceleratedUsage }
+module.exports = { ULTRAFAST_LIST_RATE_START, addAcceleratedUsage }

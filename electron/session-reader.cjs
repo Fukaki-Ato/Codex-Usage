@@ -1,9 +1,20 @@
 const { createReadStream } = require('node:fs')
+const { pipeline } = require('node:stream/promises')
+const { createZstdDecompress } = require('node:zlib')
 
 const READ_CHUNK_BYTES = 64 * 1024
 const SMALL_LINE_CHARS = 256 * 1024
 const MAX_METADATA_CHARS = 1024 * 1024
-const METADATA_PATH = /^(?:type|timestamp|payload\.(?:type|id|thread_id|turn_id|model|thread_settings(?:\.(?:model|service_tier))?|(?:state\.)?collaboration_mode\.(?:model|settings\.model)|info\.(?:last_token_usage|total_token_usage)\.(?:input_tokens|cached_input_tokens|cache_write_input_tokens|cache_write_tokens|output_tokens|reasoning_output_tokens|total_tokens)))$/
+const TOKEN_FIELDS = '(?:input_tokens|cached_input_tokens|cache_write_input_tokens|cache_write_tokens|output_tokens|reasoning_output_tokens|total_tokens)'
+const METADATA_PATH = new RegExp([
+  '^(?:type|timestamp|ordinal|payload\\.(?:type|id|thread_id|turn_id|response_id|model|service_tier|model_context_window|comp_hash',
+  '|forked_from_id|history_base\\.thread_id|subagent_history_start_ordinal',
+  '|thread_settings(?:\\.(?:model|service_tier))?|(?:state\\.)?collaboration_mode\\.(?:model|settings\\.model)',
+  '|(?:usage|info\\.(?:last_token_usage|total_token_usage))\\.' + TOKEN_FIELDS,
+  '))$',
+].join(''))
+
+const isCompressedRollout = (file) => /\.jsonl\.zst$/i.test(file)
 
 let streamingModules
 async function createLargeLineParser() {
@@ -37,9 +48,15 @@ async function createLargeLineParser() {
 }
 
 async function readSessionFile(file, consume, size) {
-  if (size === 0) return
+  const compressed = isCompressedRollout(file)
+  if (size === 0 && !compressed) return
   // Bound both reads and individual records; image/tool strings are never assembled.
-  const input = createReadStream(file, { encoding: 'utf8', highWaterMark: READ_CHUNK_BYTES, end: size - 1 })
+  const source = createReadStream(file, { highWaterMark: READ_CHUNK_BYTES, ...(size ? { end: size - 1 } : {}) })
+  const input = compressed ? createZstdDecompress({ chunkSize: READ_CHUNK_BYTES }) : source
+  input.setEncoding('utf8')
+  const finished = compressed ? pipeline(source, input) : null
+  // The iterator observes decoder errors while the pipeline also tracks source errors.
+  finished?.catch(() => {})
   let line = ''
   let largeLine = null
   let malformed = false
@@ -87,7 +104,14 @@ async function readSessionFile(file, consume, size) {
       if (offset < chunk.length) await append(chunk.slice(offset))
     }
     if (line || largeLine || malformed) finishLine()
-  } finally { input.destroy() }
+    await finished
+  } finally {
+    input.destroy()
+    if (finished) {
+      source.destroy()
+      await finished.catch(() => {})
+    }
+  }
 }
 
-module.exports = { readSessionFile }
+module.exports = { isCompressedRollout, readSessionFile }

@@ -218,6 +218,58 @@ test('subscription logs require a directory and report read failures separately 
   assert.match(result.notice, /暂不可用/)
 })
 
+test('subscription dashboard includes a compressed archived session moved during scanning', async (t) => {
+  const { zstdCompressSync } = require('node:zlib')
+  const codexHome = await fsp.realpath(await fsp.mkdtemp(path.join(os.tmpdir(), 'usage-archive-move-test-')))
+  t.after(() => fsp.rm(codexHome, { recursive: true, force: true }))
+  const id = '01990000-0000-7000-8000-000000000001'
+  const filename = 'rollout-2026-08-30T11-00-00-' + id + '.jsonl'
+  const active = path.join(codexHome, 'sessions')
+  const archive = path.join(codexHome, 'archived_sessions')
+  const plainFile = path.join(active, filename)
+  await fsp.mkdir(active)
+  await fsp.mkdir(archive)
+  const text = [
+    { type: 'session_meta', payload: { id } },
+    { type: 'turn_context', payload: { model: 'gpt-6.2-astra' } },
+    { type: 'token_usage_record', timestamp: '2026-08-30T11:00:00Z', payload: { thread_id: id, response_id: 'response', usage: { input_tokens: 10, cached_input_tokens: 6, output_tokens: 3 } } },
+  ].map((row) => JSON.stringify(row)).join('\n')
+  await fsp.writeFile(plainFile, text)
+  let moved = false
+  const scanner = load('local-usage.cjs', {
+    'node:worker_threads': { isMainThread: false, parentPort: new EventEmitter() },
+    'node:fs/promises': {
+      ...fsp,
+      async stat(file) {
+        if (file === plainFile && !moved) {
+          moved = true
+          await fsp.writeFile(path.join(archive, filename + '.zst'), zstdCompressSync(text))
+          await fsp.unlink(plainFile)
+        }
+        return fsp.stat(file)
+      },
+    },
+  })
+  const usage = load('usage.cjs', {
+    './storage.cjs': { getAccount: async () => ({}), listAccounts: async () => [{ id: 'one', codexHome }] },
+    './auth.cjs': { getSubscriptionCredentials: async () => ({ account: { remoteAccountId: 'one', codexHome }, secret: { accessToken: 'fake' } }) },
+    './http.cjs': { requestText: async () => ({ statusCode: 200, body: '{"rate_limit":{"primary_window":{"used_percent":1}}}' }) },
+    './local-usage.cjs': scanner,
+  }, { Date: class extends Date {
+    constructor() { super('2026-08-30T12:00:00Z') }
+    static now() { return Date.parse('2026-08-30T12:00:00Z') }
+  } })
+  const result = await usage.getUsage({ accountId: 'one', source: 'subscription', range: 'all' })
+  assert.equal(moved, true)
+  assert.equal(result.localUsage.status, 'ready')
+  assert.equal(result.localUsage.warning, '')
+  assert.equal(result.models[0].model, 'gpt-6.2-astra')
+  assert.equal(result.models[0].buckets[0].requestCount, 1)
+  assert.equal(result.models[0].buckets[0].cachedTokens, 6)
+  assert.equal(result.models[0].buckets[0].uncachedTokens, 4)
+  assert.equal(result.models[0].buckets[0].outputTokens, 3)
+})
+
 test('cancelled OAuth exchange cannot save a late response', async () => {
   let server, url, release, saved = 0
   const auth = load('auth.cjs', {

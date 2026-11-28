@@ -2,7 +2,7 @@
 
 ## Development
 
-Use Node.js 22.12 or newer:
+Use Node.js 22.15 or newer:
 
 ```bash
 npm ci
