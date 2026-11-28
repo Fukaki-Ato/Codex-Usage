@@ -1,17 +1,18 @@
 {
-  "name": "codex-usage-details",
+  "name": "codex-usage",
+  "productName": "Codex Usage",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "A desktop dashboard for official Codex API and subscription usage.",
   "author": "Fukaki-Ato",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Fukaki-Ato/Codex-Usage-Details.git"
+    "url": "https://github.com/Fukaki-Ato/Codex-Usage.git"
   },
-  "homepage": "https://github.com/Fukaki-Ato/Codex-Usage-Details",
+  "homepage": "https://github.com/Fukaki-Ato/Codex-Usage",
   "bugs": {
-    "url": "https://github.com/Fukaki-Ato/Codex-Usage-Details/issues"
+    "url": "https://github.com/Fukaki-Ato/Codex-Usage/issues"
   },
   "keywords": [
     "codex",
@@ -55,8 +56,7 @@
     "node": ">=22.15.0"
   },
   "build": {
-    "appId": "com.fukakiato.codexusagedetails",
-    "productName": "Codex Usage Details",
+    "appId": "com.fukakiato.codexusage",
     "directories": {
       "output": "release"
     },
@@ -72,11 +72,11 @@
       "icon": "build/usage-meter.ico"
     },
     "nsis": {
+      "guid": "166b50a8-a222-5705-9f79-d153a3eca4a9",
       "installerIcon": "build/usage-meter.ico",
       "uninstallerIcon": "build/usage-meter.ico",
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Codex Usage Details",
       "perMachine": false
     }
   },

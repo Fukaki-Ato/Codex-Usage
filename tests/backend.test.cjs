@@ -342,19 +342,49 @@ test('legacy directory aliases cannot be assigned to a second account', async (t
 })
 
 test('npm start loads built files and only explicit --dev uses the server', async () => {
+  const { productName, build: { appId } } = require('../package.json')
   for (const dev of [false, true]) {
     let loaded
     let appUserModelId
-    class Window { constructor() { this.webContents = { on() {}, setWindowOpenHandler() {} } } removeMenu() {} loadURL(url) { loaded = url } loadFile(file) { loaded = file } }
+    let title
+    class Window { constructor(options) { title = options.title; this.webContents = { on() {}, setWindowOpenHandler() {} } } removeMenu() {} loadURL(url) { loaded = url } loadFile(file) { loaded = file } }
     const app = {
       isPackaged: false,
       whenReady: () => Promise.resolve(),
       on() {},
+      getPath: (key) => key,
       setAppUserModelId(id) { appUserModelId = id },
     }
-    load('main.cjs', { electron: { app, BrowserWindow: Window, Menu: { setApplicationMenu() {} } }, './ipc.cjs': { registerIpc() {} }, './http.cjs': { configureNetworkProxy: async () => {} } }, { process: { platform: 'win32', argv: dev ? ['electron', '.', '--dev'] : ['electron', '.'] } })
+    load('main.cjs', { electron: { app, BrowserWindow: Window, Menu: { setApplicationMenu() {} } }, './ipc.cjs': { registerIpc() {} }, './http.cjs': { configureNetworkProxy: async () => {} }, './user-data.cjs': { migrateWindowsUserData: (...args) => assert.deepEqual(args, ['appData', 'userData', productName]) } }, { process: { platform: 'win32', argv: dev ? ['electron', '.', '--dev'] : ['electron', '.'] } })
     await tick()
-    assert.equal(appUserModelId, require('../package.json').build.appId)
+    assert.equal(title, productName)
+    assert.equal(appUserModelId, appId)
     assert.match(loaded, dev ? /127\.0\.0\.1:5173/ : /dist[\\/]index\.html/)
   }
+})
+
+test('renamed Windows app moves its account store and encryption key together', async (t) => {
+  const { productName } = require('../package.json')
+  const { migrateWindowsUserData } = require('../electron/user-data.cjs')
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'usage-profile-test-'))
+  t.after(() => fsp.rm(root, { recursive: true, force: true }))
+  const legacy = path.join(root, 'codex-usage-details')
+  const destination = path.join(root, productName)
+  await fsp.mkdir(path.join(root, 'Codex Usage Details'))
+  await fsp.mkdir(legacy)
+  await fsp.writeFile(path.join(legacy, 'accounts.json'), 'encrypted accounts')
+  await fsp.writeFile(path.join(legacy, 'Local State'), 'encrypted profile key')
+
+  migrateWindowsUserData(root, path.join(root, 'custom profile'), productName)
+  assert.equal(fs.existsSync(legacy), true)
+  migrateWindowsUserData(root, destination, productName)
+  assert.equal(fs.existsSync(legacy), false)
+  assert.equal(await fsp.readFile(path.join(destination, 'accounts.json'), 'utf8'), 'encrypted accounts')
+  assert.equal(await fsp.readFile(path.join(destination, 'Local State'), 'utf8'), 'encrypted profile key')
+
+  const otherLegacy = path.join(root, 'Codex Usage Details', 'accounts.json')
+  await fsp.writeFile(otherLegacy, 'other accounts')
+  migrateWindowsUserData(root, destination, productName)
+  assert.equal(await fsp.readFile(otherLegacy, 'utf8'), 'other accounts')
+  assert.equal(await fsp.readFile(path.join(destination, 'accounts.json'), 'utf8'), 'encrypted accounts')
 })

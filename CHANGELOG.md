@@ -2,8 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [0.1.4] - 2026-11-28
 
+- Rename the desktop app and Windows installer to Codex Usage. Migrate existing Windows profiles on first launch.
 - Estimate GPT-6.2 Astra and Sol usage using recorded Fast and Ultrafast tiers, with the Ultrafast rate selected by usage time.
 - Add GPT-6.2 Astra and Sol to cost estimates and the dashboard preview.
 - Include sessions beyond the former 64 MiB file and 512 MiB total limits; stream oversized JSONL records and retain only usage metadata to bound memory use.

@@ -1,4 +1,4 @@
-# Codex Usage Details
+# Codex Usage
 
 一个面向 Windows 的桌面用量面板，用于聚合多个账户并分别查看官方 API 用量与 Codex 订阅用量。
 
@@ -62,8 +62,8 @@ npm run package
 
 ## 安装与使用
 
-1. 从 GitHub Releases 下载最新的 Windows 安装包。
-2. 安装并启动 `Codex Usage Details`。
+1. 从 [GitHub Releases](https://github.com/Fukaki-Ato/Codex-Usage/releases/latest) 下载最新的 Windows 安装包。
+2. 安装并启动 `Codex Usage`。
 3. 在“管理账户”中添加组织管理员 API Key，或使用官方 OAuth 登录订阅账户。
 4. 在账户管理中为订阅账户选择独立使用的 Codex 数据目录，并确认日志归属。未选择目录时仍显示官方额度，不统计本机模型记录。旧版本使用默认目录的账户也需要执行此步骤；已明确配置的目录会保留。
 

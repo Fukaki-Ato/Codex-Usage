@@ -42,7 +42,7 @@ async function main() {
   const positions = [{ size: 16, x: 456 }, { size: 20, x: 526 }, { size: 24, x: 596 }, { size: 32, x: 674 }, { size: 48, x: 764 }, { size: 64, x: 872 }]
   const board = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="600">
     <rect width="1024" height="600" fill="#0D121C"/>
-    <text x="64" y="65" fill="#ECF3FB" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="600">Codex Usage Details</text>
+    <text x="64" y="65" fill="#ECF3FB" font-family="Segoe UI,Arial,sans-serif" font-size="30" font-weight="600">Codex Usage</text>
     <text x="64" y="97" fill="#8F9FB4" font-family="Segoe UI,Arial,sans-serif" font-size="16">Application icon · native-size checks</text>
     <rect x="416" y="128" width="536" height="172" rx="16" fill="#192230"/>
     <rect x="416" y="324" width="536" height="172" rx="16" fill="#EAF0F7"/>

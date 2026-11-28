@@ -239,7 +239,7 @@ async function startSubscriptionLogin() {
           refreshToken: tokens.refresh_token,
           accessTokenExpiresAt: accessTokenProfile.expiresAt || profile.expiresAt,
         }, { signal: controller.signal })
-        writeResponse(response, 200, '<h1>Codex Usage Details 登录成功</h1><p>可以返回桌面应用查看用量了。</p>')
+        writeResponse(response, 200, '<h1>Codex Usage 登录成功</h1><p>可以返回桌面应用查看用量了。</p>')
         clearTimeout(timeout)
         server.close()
         if (activeLogin === login) activeLogin = undefined

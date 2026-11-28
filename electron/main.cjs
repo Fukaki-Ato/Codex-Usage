@@ -2,8 +2,10 @@ const { app, BrowserWindow, Menu } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
+const { productName } = require('../package.json')
 const { registerIpc } = require('./ipc.cjs')
 const { configureNetworkProxy } = require('./http.cjs')
+const { migrateWindowsUserData } = require('./user-data.cjs')
 
 const isDevelopment = !app.isPackaged && process.argv.includes('--dev')
 let mainWindow
@@ -21,7 +23,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 600,
     backgroundColor: '#0b0e13',
-    title: 'Codex Usage Details',
+    title: productName,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     autoHideMenuBar: true,
     webPreferences: {
@@ -49,8 +51,12 @@ function createWindow() {
   }
 }
 
-// Match the Windows shortcut ID assigned by the installer.
-if (process.platform === 'win32') app.setAppUserModelId('com.fukakiato.codexusagedetails')
+if (process.platform === 'win32') {
+  // Do this before Electron initializes SafeStorage and its profile key.
+  migrateWindowsUserData(app.getPath('appData'), app.getPath('userData'), productName)
+  // Match the AppUserModelID assigned to shortcuts by the installer.
+  app.setAppUserModelId('com.fukakiato.codexusage')
+}
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)

@@ -1,6 +1,6 @@
 # 应用图标
 
-阶梯式 C 标识，蓝绿渐变配深蓝圆角底板。用于 Codex Usage Details 的应用窗口、任务栏、安装/卸载程序、网页页签与页头。
+阶梯式 C 标识，蓝绿渐变配深蓝圆角底板。用于 Codex Usage 的应用窗口、任务栏、安装/卸载程序、网页页签与页头。
 
 ## 成品与源稿
 
@@ -25,4 +25,4 @@ node scripts/generate-icons.cjs
 
 也可设置 `ICON_SHARP_MODULE` 指向已有 Sharp 模块目录，复用本机工具，无需向项目安装依赖。
 
-导出脚本会生成全部 PNG、ICO 和预览图。打包时 `package.json` 与 Electron 主进程统一引用 `build/app-icon.ico`。
+导出脚本会生成全部 PNG、ICO 和预览图。打包时 `package.json` 与 Electron 主进程统一引用 `build/usage-meter.ico`。
